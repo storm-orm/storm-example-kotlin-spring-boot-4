@@ -57,7 +57,7 @@ internet access.
 
 ```
 src/main/kotlin/st/orm/demo/imdb/
-├── model/          Storm entities (@PK, @FK) and projections
+├── model/          Storm entities (@PK, @FK)
 ├── repository/     EntityRepository interfaces with QueryBuilder queries
 ├── service/        Business logic in suspend `transaction { }` blocks,
 │                   plus the streaming IMDB importer
@@ -77,8 +77,8 @@ Each part of the app demonstrates a Storm feature:
 - **Entities** (`model/`): immutable data classes with `@PK`, `@FK`, `@UK`,
   and composite keys (`MovieGenre`, `Principal`). `MovieView` and `PersonGallery`
   hold their foreign keys as `Ref`, so writing one never joins the referenced
-  graph; `MovieSummary` / `PersonSummary` are projections that select a subset
-  of columns.
+  graph. Each table has one entity, and the list pages, search and
+  suggestions read it too.
 - **Repositories** (`repository/`): `EntityRepository` interfaces with default
   methods using the type-safe QueryBuilder and generated metamodel
   (`Movie_.startYear`, `Principal_.person`). Aggregations return plain data
@@ -88,10 +88,9 @@ Each part of the app demonstrates a Storm feature:
   `transaction { }` blocks at the service level, bridged with `runBlocking`
   only at MVC entry points. Spring-managed Storm transactions are deliberately
   excluded in `application.yaml` because suspend mode manages transactions on
-  the `DataSource` directly. `StatisticsService` is the one declarative
-  `@Transactional` example (`@Cacheable` and `@Transactional` do not support
-  suspend functions); the Storm repository calls inside it join the
-  Spring-managed transaction.
+  the `DataSource` directly. `StatisticsService` is the one blocking service
+  (`@Cacheable` does not support suspend functions) and opens its transaction
+  with `transactionBlocking { }`.
 - **Observability** (`application.yaml`): every query and transaction is
   reported as a Micrometer Observation (`storm.query`, `storm.transaction`),
   surfaced by Actuator at `/actuator/metrics/storm.query`. Query observations
@@ -132,7 +131,10 @@ Storm generates. `EntitySchemaValidationTest` runs on PostgreSQL instead, throug
 `@StormTest(database = POSTGRESQL)`: Storm starts a Testcontainers-managed
 PostgreSQL once per test run and applies the Flyway migration to it, so the
 entities are validated against the schema and dialect the application deploys
-with. That one test needs Docker, like running the application does.
+with. The `@DataStormTest` slice (`WatchlistSliceTest`) runs on PostgreSQL the same
+way, through `@DataStormTest(database = POSTGRESQL)`, with Flyway creating its
+schema as in production. These two tests need Docker, like running the
+application does.
 
 The Playwright interface tests run against a live application:
 
