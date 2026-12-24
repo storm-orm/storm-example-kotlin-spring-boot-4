@@ -88,10 +88,9 @@ Each part of the app demonstrates a Storm feature:
   `transaction { }` blocks at the service level, bridged with `runBlocking`
   only at MVC entry points. Spring-managed Storm transactions are deliberately
   excluded in `application.yaml` because suspend mode manages transactions on
-  the `DataSource` directly. `StatisticsService` is the one declarative
-  `@Transactional` example (`@Cacheable` and `@Transactional` do not support
-  suspend functions); the Storm repository calls inside it join the
-  Spring-managed transaction.
+  the `DataSource` directly. `StatisticsService` is the one blocking service
+  (`@Cacheable` does not support suspend functions) and opens its transaction
+  with `transactionBlocking { }`.
 - **Observability** (`application.yaml`): every query and transaction is
   reported as a Micrometer Observation (`storm.query`, `storm.transaction`),
   surfaced by Actuator at `/actuator/metrics/storm.query`. Query observations
